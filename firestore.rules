@@ -1,0 +1,453 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all rule
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Primitive Helpers (Hardened post Red-Team Audit)
+    // =========================================================================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSafeUrl(val, maxLen) {
+      return val is string
+        && val.size() <= maxLen
+        && (
+          val == ''
+          || val.matches('^https?://[^\\s]+$')
+          || (val.matches('^/[a-zA-Z0-9_\\-][a-zA-Z0-9_\\-./%]*$') && !val.matches('.*\\.\\..*'))
+        );
+    }
+
+    function isRequiredSafeUrl(val, maxLen) {
+      return val is string
+        && val.size() >= 1
+        && val.size() <= maxLen
+        && (
+          val.matches('^https?://[^\\s]+$')
+          || (val.matches('^/[a-zA-Z0-9_\\-][a-zA-Z0-9_\\-./%]*$') && !val.matches('.*\\.\\..*'))
+        );
+    }
+
+    function isNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidEmail(val) {
+      return val is string
+        && val.size() >= 5
+        && val.size() <= 160
+        && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isOptionalEmail(val) {
+      return val == '' || isValidEmail(val);
+    }
+
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email.lower() == 'sh270078@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin()
+        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Anti-Update-Gap — Pillar 2)
+    // =========================================================================
+
+    function isValidAdminUser(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'addedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == adminId
+        && isValidEmail(data.email)
+        && isNonEmptyString(data.displayName, 1, 120)
+        && data.role == 'admin'
+        && isValidId(data.addedBy)
+        && data.addedBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'name', 'tagline', 'heroTitle', 'heroSubtitle', 'heroImageUrl',
+          'aboutTitle', 'aboutBody', 'aboutImageUrl',
+          'chairmanName', 'chairmanTitle', 'chairmanQuote',
+          'vision', 'mission',
+          'address', 'phone', 'whatsapp', 'email', 'officeHours',
+          'ppdbYear', 'ppdbStatus', 'ppdbTitle', 'ppdbDescription',
+          'ppdbLink', 'ppdbBrochureUrl', 'ppdbSchedule', 'ppdbRequirements',
+          'seoTitle', 'seoDescription', 'seoKeywords', 'seoOgImageUrl',
+          'statsStudents', 'statsTeachers', 'statsUnits', 'statsFounded',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'name', 'tagline', 'heroTitle', 'heroSubtitle', 'heroImageUrl',
+          'aboutTitle', 'aboutBody', 'aboutImageUrl',
+          'chairmanName', 'chairmanTitle', 'chairmanQuote',
+          'vision', 'mission',
+          'address', 'phone', 'whatsapp', 'email', 'officeHours',
+          'ppdbYear', 'ppdbStatus', 'ppdbTitle', 'ppdbDescription',
+          'ppdbLink', 'ppdbBrochureUrl', 'ppdbSchedule', 'ppdbRequirements',
+          'seoTitle', 'seoDescription', 'seoKeywords', 'seoOgImageUrl',
+          'statsStudents', 'statsTeachers', 'statsUnits', 'statsFounded',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isNonEmptyString(data.name, 1, 120)
+        && isBoundedString(data.tagline, 200)
+        && isNonEmptyString(data.heroTitle, 1, 160)
+        && isBoundedString(data.heroSubtitle, 450)
+        && isRequiredSafeUrl(data.heroImageUrl, 1000)
+        && isBoundedString(data.aboutTitle, 160)
+        && isBoundedString(data.aboutBody, 2500)
+        && isRequiredSafeUrl(data.aboutImageUrl, 1000)
+        && isBoundedString(data.chairmanName, 120)
+        && isBoundedString(data.chairmanTitle, 120)
+        && isBoundedString(data.chairmanQuote, 600)
+        && isBoundedString(data.vision, 600)
+        && isBoundedString(data.mission, 1500)
+        && isBoundedString(data.address, 400)
+        && isBoundedString(data.phone, 40)
+        && isBoundedString(data.whatsapp, 40)
+        && isOptionalEmail(data.email)
+        && isBoundedString(data.officeHours, 160)
+        && isBoundedString(data.ppdbYear, 30)
+        && data.ppdbStatus in ['Dibuka', 'Segera Dibuka', 'Ditutup']
+        && isBoundedString(data.ppdbTitle, 160)
+        && isBoundedString(data.ppdbDescription, 800)
+        && isSafeUrl(data.ppdbLink, 1000)
+        && isSafeUrl(data.ppdbBrochureUrl, 1000)
+        && isBoundedString(data.ppdbSchedule, 800)
+        && isBoundedString(data.ppdbRequirements, 1200)
+        && isNonEmptyString(data.seoTitle, 1, 120)
+        && isBoundedString(data.seoDescription, 300)
+        && isBoundedString(data.seoKeywords, 500)
+        && isSafeUrl(data.seoOgImageUrl, 1000)
+        && isBoundedString(data.statsStudents, 30)
+        && isBoundedString(data.statsTeachers, 30)
+        && isBoundedString(data.statsUnits, 30)
+        && isBoundedString(data.statsFounded, 30)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAppRelease(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'category', 'version', 'platform',
+          'fileSize', 'fileName', 'downloadUrl', 'thumbnailUrl',
+          'summary', 'changelog', 'requirements', 'releaseDate',
+          'isPublished', 'isFeatured', 'downloadCount', 'sortOrder',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'title', 'slug', 'category', 'version', 'platform',
+          'fileSize', 'fileName', 'downloadUrl', 'thumbnailUrl',
+          'summary', 'changelog', 'requirements', 'releaseDate',
+          'isPublished', 'isFeatured', 'downloadCount', 'sortOrder',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isNonEmptyString(data.title, 1, 140)
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9_\\-]+$')
+        && data.category in ['ujian_siswa', 'aplikasi_guru', 'panduan']
+        && isNonEmptyString(data.version, 1, 40)
+        && isNonEmptyString(data.platform, 1, 60)
+        && isBoundedString(data.fileSize, 40)
+        && isNonEmptyString(data.fileName, 1, 180)
+        && isSafeUrl(data.downloadUrl, 1000)
+        && isSafeUrl(data.thumbnailUrl, 1000)
+        && isBoundedString(data.summary, 450)
+        && isBoundedString(data.changelog, 1500)
+        && isBoundedString(data.requirements, 400)
+        && isNonEmptyString(data.releaseDate, 4, 30)
+        && data.isPublished is bool
+        && data.isFeatured is bool
+        && data.downloadCount is int && data.downloadCount >= 0 && data.downloadCount <= 100000000
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidId(data.updatedBy);
+    }
+
+    function isValidActivityPost(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'summary', 'content', 'imageUrl',
+          'eventDate', 'location', 'authorName',
+          'isPublished', 'isFeatured', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'summary', 'content', 'imageUrl',
+          'eventDate', 'location', 'authorName',
+          'isPublished', 'isFeatured', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isNonEmptyString(data.title, 1, 180)
+        && data.category in ['Akademik', 'Keagamaan', 'Prestasi', 'Pengumuman', 'Ekstrakurikuler']
+        && isBoundedString(data.summary, 450)
+        && isNonEmptyString(data.content, 1, 5000)
+        && isRequiredSafeUrl(data.imageUrl, 1000)
+        && isNonEmptyString(data.eventDate, 4, 40)
+        && isBoundedString(data.location, 140)
+        && isBoundedString(data.authorName, 100)
+        && data.isPublished is bool
+        && data.isFeatured is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidGalleryPhoto(data) {
+      return data.keys().hasAll([
+          'title', 'caption', 'category', 'imageUrl',
+          'takenDate', 'photographer', 'isPublished', 'sortOrder',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'title', 'caption', 'category', 'imageUrl',
+          'takenDate', 'photographer', 'isPublished', 'sortOrder',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isNonEmptyString(data.title, 1, 140)
+        && isBoundedString(data.caption, 400)
+        && data.category in ['Akademik', 'Keagamaan', 'Prestasi', 'Fasilitas', 'Kegiatan']
+        && isRequiredSafeUrl(data.imageUrl, 1000)
+        && isNonEmptyString(data.takenDate, 4, 40)
+        && isBoundedString(data.photographer, 100)
+        && data.isPublished is bool
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAdmissionInquiry(data) {
+      return data.keys().hasAll([
+          'ownerId', 'studentName', 'parentName', 'educationLevel',
+          'phone', 'email', 'notes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'studentName', 'parentName', 'educationLevel',
+          'phone', 'email', 'notes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isNonEmptyString(data.studentName, 2, 120)
+        && isNonEmptyString(data.parentName, 2, 120)
+        && data.educationLevel in ['RA / TK', 'MI / SD', 'MTs / SMP', 'MA / SMA', 'Tahfidz / Pesantren']
+        && isNonEmptyString(data.phone, 6, 30)
+        && isValidEmail(data.email)
+        && isBoundedString(data.notes, 1000)
+        && data.status in ['baru', 'dihubungi', 'terdaftar', 'selesai']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules (Phase 6 — Production Rules)
+    // =========================================================================
+
+    // /admins/{adminId} — Trusted RBAC registry
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(adminId)
+        && isValidAdminUser(incoming(), adminId)
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(adminId) && isAdmin() && request.auth.uid != adminId;
+    }
+
+    // /settings/{settingId} — Public singleton site profile (site_config)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'site_config';
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(settingId)
+        && settingId == 'site_config'
+        && isValidSiteConfig(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidId(settingId)
+        && settingId == 'site_config'
+        && isValidSiteConfig(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'tagline', 'heroTitle', 'heroSubtitle', 'heroImageUrl',
+          'aboutTitle', 'aboutBody', 'aboutImageUrl',
+          'chairmanName', 'chairmanTitle', 'chairmanQuote',
+          'vision', 'mission',
+          'address', 'phone', 'whatsapp', 'email', 'officeHours',
+          'ppdbYear', 'ppdbStatus', 'ppdbTitle', 'ppdbDescription',
+          'ppdbLink', 'ppdbBrochureUrl', 'ppdbSchedule', 'ppdbRequirements',
+          'seoTitle', 'seoDescription', 'seoKeywords', 'seoOgImageUrl',
+          'statsStudents', 'statsTeachers', 'statsUnits', 'statsFounded',
+          'updatedAt', 'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // /apps/{appId} — Downloadable applications (Aplikasi Ujian Siswa, Aplikasi Guru, Panduan)
+    match /apps/{appId} {
+      allow get: if isValidId(appId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+      allow create: if isVerified()
+        && isValidId(appId)
+        && isValidAppRelease(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidId(appId)
+        && isValidAppRelease(incoming())
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action 1: Admin full release update
+          (
+            isAdmin()
+            && incoming().updatedBy == request.auth.uid
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'slug', 'category', 'version', 'platform',
+              'fileSize', 'fileName', 'downloadUrl', 'thumbnailUrl',
+              'summary', 'changelog', 'requirements', 'releaseDate',
+              'isPublished', 'isFeatured', 'downloadCount', 'sortOrder',
+              'updatedAt', 'updatedBy'
+            ])
+          )
+          ||
+          // Action 2: Verified user atomic +1 download counter increment on published release
+          (
+            existing().isPublished == true
+            && incoming().downloadCount == existing().downloadCount + 1
+            && incoming().updatedBy == existing().updatedBy
+            && incoming().updatedAt == existing().updatedAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['downloadCount'])
+          )
+        );
+      allow delete: if isVerified() && isValidId(appId) && isAdmin();
+    }
+
+    // /activities/{activityId} — Latest foundation news & activities
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+      allow create: if isVerified()
+        && isValidId(activityId)
+        && isValidActivityPost(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidId(activityId)
+        && isValidActivityPost(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'summary', 'content', 'imageUrl',
+          'eventDate', 'location', 'authorName',
+          'isPublished', 'isFeatured', 'updatedAt', 'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isVerified() && isValidId(activityId) && isAdmin();
+    }
+
+    // /gallery/{photoId} — Activity photo gallery
+    match /gallery/{photoId} {
+      allow get: if isValidId(photoId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+      allow create: if isVerified()
+        && isValidId(photoId)
+        && isValidGalleryPhoto(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidId(photoId)
+        && isValidGalleryPhoto(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'caption', 'category', 'imageUrl',
+          'takenDate', 'photographer', 'isPublished', 'sortOrder',
+          'updatedAt', 'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isVerified() && isValidId(photoId) && isAdmin();
+    }
+
+    // /inquiries/{inquiryId} — PII-isolated student registration inquiries
+    match /inquiries/{inquiryId} {
+      allow get: if isVerified()
+        && isValidId(inquiryId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified()
+        && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(inquiryId)
+        && isValidAdmissionInquiry(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'baru'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(inquiryId)
+        && isValidAdmissionInquiry(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Admin updates inquiry status
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          ||
+          // Action 2: Owner updates contact phone/notes while status is still 'baru' (pre-terminal)
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status == 'baru'
+            && incoming().status == 'baru'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'notes', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerified() && isValidId(inquiryId) && isAdmin();
+    }
+  }
+}

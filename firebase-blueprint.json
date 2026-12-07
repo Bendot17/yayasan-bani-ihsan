@@ -1,0 +1,347 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator account for Yayasan Bani Ihsan CMS dashboard.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Verified email address of the administrator."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Full name displayed in the admin console."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role assigned to the administrator."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "addedBy", "createdAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Public profile, hero visual configuration, PPDB registration link, and SEO metadata for Yayasan Bani Ihsan.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "tagline": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "heroTitle": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "heroSubtitle": { "type": "string", "minLength": 4, "maxLength": 450 },
+        "heroImageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "aboutTitle": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "aboutBody": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "aboutImageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "chairmanName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "chairmanTitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "chairmanQuote": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "vision": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "mission": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "phone": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "whatsapp": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "officeHours": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "ppdbYear": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "ppdbStatus": { "type": "string", "enum": ["Dibuka", "Segera Dibuka", "Ditutup"] },
+        "ppdbTitle": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "ppdbDescription": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "ppdbLink": { "type": "string", "maxLength": 1000 },
+        "ppdbBrochureUrl": { "type": "string", "maxLength": 1000 },
+        "ppdbSchedule": { "type": "string", "maxLength": 800 },
+        "ppdbRequirements": { "type": "string", "maxLength": 1200 },
+        "seoTitle": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "seoDescription": { "type": "string", "minLength": 10, "maxLength": 300 },
+        "seoKeywords": { "type": "string", "maxLength": 500 },
+        "seoOgImageUrl": { "type": "string", "maxLength": 1000 },
+        "statsStudents": { "type": "string", "maxLength": 30 },
+        "statsTeachers": { "type": "string", "maxLength": 30 },
+        "statsUnits": { "type": "string", "maxLength": 30 },
+        "statsFounded": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "name",
+        "tagline",
+        "heroTitle",
+        "heroSubtitle",
+        "heroImageUrl",
+        "aboutTitle",
+        "aboutBody",
+        "aboutImageUrl",
+        "chairmanName",
+        "chairmanTitle",
+        "chairmanQuote",
+        "vision",
+        "mission",
+        "address",
+        "phone",
+        "whatsapp",
+        "email",
+        "officeHours",
+        "ppdbYear",
+        "ppdbStatus",
+        "ppdbTitle",
+        "ppdbDescription",
+        "ppdbLink",
+        "ppdbBrochureUrl",
+        "ppdbSchedule",
+        "ppdbRequirements",
+        "seoTitle",
+        "seoDescription",
+        "seoKeywords",
+        "seoOgImageUrl",
+        "statsStudents",
+        "statsTeachers",
+        "statsUnits",
+        "statsFounded",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AppRelease": {
+      "title": "AppRelease",
+      "description": "Downloadable software release such as Aplikasi Ujian Siswa or Aplikasi Guru.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ujian_siswa", "aplikasi_guru", "panduan"]
+        },
+        "version": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "platform": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "fileSize": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "downloadUrl": { "type": "string", "maxLength": 1000 },
+        "thumbnailUrl": { "type": "string", "maxLength": 1000 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 450 },
+        "changelog": { "type": "string", "maxLength": 1500 },
+        "requirements": { "type": "string", "maxLength": 400 },
+        "releaseDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "isPublished": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "downloadCount": { "type": "integer" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "category",
+        "version",
+        "platform",
+        "fileSize",
+        "fileName",
+        "downloadUrl",
+        "thumbnailUrl",
+        "summary",
+        "changelog",
+        "requirements",
+        "releaseDate",
+        "isPublished",
+        "isFeatured",
+        "downloadCount",
+        "sortOrder",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "ActivityPost": {
+      "title": "ActivityPost",
+      "description": "Latest news, event announcement, or activity report for Yayasan Bani Ihsan.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "category": {
+          "type": "string",
+          "enum": ["Akademik", "Keagamaan", "Prestasi", "Pengumuman", "Ekstrakurikuler"]
+        },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 450 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 5000 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "eventDate": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "isPublished": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "summary",
+        "content",
+        "imageUrl",
+        "eventDate",
+        "location",
+        "authorName",
+        "isPublished",
+        "isFeatured",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "GalleryPhoto": {
+      "title": "GalleryPhoto",
+      "description": "Photographic documentation item in Yayasan Bani Ihsan activity gallery.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "caption": { "type": "string", "maxLength": 400 },
+        "category": {
+          "type": "string",
+          "enum": ["Akademik", "Keagamaan", "Prestasi", "Fasilitas", "Kegiatan"]
+        },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "takenDate": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "photographer": { "type": "string", "maxLength": 100 },
+        "isPublished": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "title",
+        "caption",
+        "category",
+        "imageUrl",
+        "takenDate",
+        "photographer",
+        "isPublished",
+        "sortOrder",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AdmissionInquiry": {
+      "title": "AdmissionInquiry",
+      "description": "Private PII-isolated student admission inquiry submitted by an authenticated parent or prospective student.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "parentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "educationLevel": {
+          "type": "string",
+          "enum": ["RA / TK", "MI / SD", "MTs / SMP", "MA / SMA", "Tahfidz / Pesantren"]
+        },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": {
+          "type": "string",
+          "enum": ["baru", "dihubungi", "terdaftar", "selesai"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "studentName",
+        "parentName",
+        "educationLevel",
+        "phone",
+        "email",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted administrator UIDs permitted to manage Yayasan Bani Ihsan portal content."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Public foundation site settings (singleton document ID: site_config)."
+    },
+    "/apps/{appId}": {
+      "schema": { "$ref": "#/entities/AppRelease" },
+      "description": "Downloadable applications such as Aplikasi Ujian Siswa and Aplikasi Guru."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityPost" },
+      "description": "Latest news articles, event schedules, and activity announcements."
+    },
+    "/gallery/{photoId}": {
+      "schema": { "$ref": "#/entities/GalleryPhoto" },
+      "description": "Activity photo gallery documentation."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/AdmissionInquiry" },
+      "description": "PII-protected student admission inquiry messages accessible only to the creator or admins."
+    }
+  }
+}

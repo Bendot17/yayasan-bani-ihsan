@@ -1,0 +1,8 @@
+{
+  "name": "Yayasan Bani Ihsan",
+  "description": "Portal resmi Yayasan Bani Ihsan — pusat unduhan aplikasi ujian siswa dan guru, pendaftaran siswa baru (PPDB), berita kegiatan terbaru, galeri dokumentasi, serta dashboard manajemen admin.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
