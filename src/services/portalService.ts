@@ -51,7 +51,7 @@ function normalizeUrlInput(raw: string): string {
   } else if (!cleaned.startsWith('/') && /^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(cleaned)) {
     cleaned = `https://${cleaned}`;
   }
-  return cleaned.slice(0, 1000);
+  return cleaned.slice(0, 2000);
 }
 
 function assertValidUrl(url: string, label: string, required = false): string {
@@ -82,6 +82,30 @@ export interface UploadResult {
   kind: 'image' | 'app';
 }
 
+const CLOUDINARY_MAX_BYTES = 10 * 1024 * 1024;
+const ALLOWED_IMAGE_EXT = /\.(jpe?g|png|webp)$/i;
+const ALLOWED_APP_EXT = /\.(apk|exe|msi|dmg|zip|pdf)$/i;
+
+function getCloudinaryConfig(): { cloudName: string; uploadPreset: string } | null {
+  const env = import.meta.env as Record<string, string | undefined>;
+  const cloudName = (env.VITE_CLOUDINARY_CLOUD_NAME ?? '').trim();
+  const uploadPreset = (env.VITE_CLOUDINARY_UPLOAD_PRESET ?? '').trim();
+  if (!cloudName || !uploadPreset) return null;
+  if (!/^[a-z0-9_-]+$/i.test(cloudName)) return null;
+  return { cloudName, uploadPreset };
+}
+
+export function isDirectCloudUploadEnabled(): boolean {
+  return getCloudinaryConfig() !== null;
+}
+
+function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export async function uploadFileToServer(
   file: File,
   kind: 'image' | 'app'
@@ -90,6 +114,65 @@ export async function uploadFileToServer(
   if (!user) {
     throw new Error('Silakan masuk sebagai admin terlebih dahulu untuk mengunggah file.');
   }
+
+  if (kind === 'image' && !ALLOWED_IMAGE_EXT.test(file.name) && !file.type.startsWith('image/')) {
+    throw new Error('Format foto harus JPG, JPEG, PNG, atau WebP.');
+  }
+  if (kind === 'app' && !ALLOWED_APP_EXT.test(file.name)) {
+    throw new Error('Format file aplikasi harus .apk, .exe, .msi, .dmg, .zip, atau .pdf.');
+  }
+
+  const cloudinary = getCloudinaryConfig();
+  if (cloudinary) {
+    if (file.size > CLOUDINARY_MAX_BYTES) {
+      throw new Error(
+        `Ukuran file (${formatFileSize(file.size)}) melebihi batas gratis Cloudinary 10 MB. Kompres file atau tempel link Google Drive / GitHub Release.`
+      );
+    }
+
+    const resourceType = kind === 'image' ? 'image' : 'raw';
+    const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(
+      cloudinary.cloudName
+    )}/${resourceType}/upload`;
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('upload_preset', cloudinary.uploadPreset);
+    formData.append(
+      'folder',
+      kind === 'image' ? 'yayasan-bani-ihsan/photos' : 'yayasan-bani-ihsan/apps'
+    );
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      body: formData,
+    });
+
+    const data = (await res.json().catch(() => ({}))) as {
+      secure_url?: string;
+      public_id?: string;
+      bytes?: number;
+      error?: { message?: string };
+    };
+
+    if (!res.ok || !data.secure_url) {
+      const detail = data.error?.message ? ` (${data.error.message})` : '';
+      throw new Error(
+        `Gagal mengunggah ke Cloudinary${detail}. Pastikan Upload Preset bertipe Unsigned dan opsi PDF/ZIP delivery aktif di Cloudinary.`
+      );
+    }
+
+    const finalBytes = typeof data.bytes === 'number' ? data.bytes : file.size;
+    return {
+      url: data.secure_url,
+      fileName: file.name,
+      storedName: data.public_id || file.name,
+      sizeBytes: finalBytes,
+      sizeLabel: formatFileSize(finalBytes),
+      kind,
+    };
+  }
+
   const idToken = await user.getIdToken();
   const res = await fetch('/api/upload', {
     method: 'POST',
@@ -104,7 +187,7 @@ export async function uploadFileToServer(
 
   if (res.status === 404 || res.status === 405) {
     throw new Error(
-      'Hosting statis (seperti Vercel/Netlify) tidak mendukung upload file langsung ke server. Unggah file ke Google Drive (atur akses: Siapa saja yang memiliki link), lalu tempel tautannya di kolom URL.'
+      'Upload langsung di Vercel belum aktif. Atur VITE_CLOUDINARY_CLOUD_NAME dan VITE_CLOUDINARY_UPLOAD_PRESET di Environment Variables Vercel (lalu Redeploy), atau tempel link Google Drive di kolom URL.'
     );
   }
 
@@ -126,7 +209,6 @@ export async function checkIsAdmin(
   if (email && email.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase()) {
     return true;
   }
-  const path = `admins/${uid}`;
   try {
     const snap = await getDoc(doc(db, 'admins', uid));
     return snap.exists();
@@ -538,7 +620,7 @@ export async function recordVerifiedAppDownload(appId: string): Promise<void> {
       downloadCount: increment(1),
     });
   } catch {
-    // Non-blocking telemetry increment — never block user file download
+    // Non-blocking telemetry increment
   }
 }
 
