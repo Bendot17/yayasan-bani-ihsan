@@ -82,7 +82,7 @@ export interface UploadResult {
   kind: 'image' | 'app';
 }
 
-const CLOUDINARY_MAX_BYTES = 10 * 1024 * 1024;
+const CLOUDINARY_MAX_BYTES = 10 * 1024 * 1024; // 10 MB (batas gratis Cloudinary)
 const ALLOWED_IMAGE_EXT = /\.(jpe?g|png|webp)$/i;
 const ALLOWED_APP_EXT = /\.(apk|exe|msi|dmg|zip|pdf)$/i;
 
@@ -209,6 +209,7 @@ export async function checkIsAdmin(
   if (email && email.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase()) {
     return true;
   }
+  const path = `admins/${uid}`;
   try {
     const snap = await getDoc(doc(db, 'admins', uid));
     return snap.exists();
@@ -453,6 +454,7 @@ export async function saveSiteConfig(
   if (!name) throw new Error('Nama Yayasan wajib diisi.');
   if (!heroTitle) throw new Error('Judul Besar (Hero Headline) wajib diisi.');
 
+  const logoUrl = assertValidUrl(input.logoUrl ?? '', 'Logo Yayasan', false);
   const heroImageUrl = assertValidUrl(input.heroImageUrl, 'Foto Hero', true);
   const aboutImageUrl = assertValidUrl(input.aboutImageUrl, 'Foto Profil Yayasan', true);
   const email = assertOptionalEmail(input.email, 'Email Resmi');
@@ -462,6 +464,7 @@ export async function saveSiteConfig(
     try {
       await updateDoc(ref, {
         name,
+        logoUrl,
         tagline: clampStr(input.tagline, 200),
         heroTitle,
         heroSubtitle: clampStr(input.heroSubtitle, 450),
@@ -498,6 +501,7 @@ export async function saveSiteConfig(
 
   const sanitized = {
     name,
+    logoUrl,
     tagline: clampStr(input.tagline, 200),
     heroTitle,
     heroSubtitle: clampStr(input.heroSubtitle, 450),
@@ -620,7 +624,7 @@ export async function recordVerifiedAppDownload(appId: string): Promise<void> {
       downloadCount: increment(1),
     });
   } catch {
-    // Non-blocking telemetry increment
+    // Non-blocking telemetry increment — never block user file download
   }
 }
 
