@@ -39,6 +39,7 @@ export const INQUIRY_STATUS_LABELS: Record<'baru' | 'dihubungi' | 'terdaftar' | 
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   name: 'Yayasan Bani Ihsan',
+  logoUrl: '',
   tagline: 'Membangun Generasi Berilmu, Berakhlak, dan Siap Masa Depan',
   heroTitle: 'Pendidikan Terpadu Berlandaskan Iman dan Ilmu',
   heroSubtitle:
@@ -349,11 +350,11 @@ export const DEFAULT_GALLERY: GalleryPhoto[] = [
 export function isSafeUrlValue(url: string, required = false): boolean {
   const trimmed = url.trim();
   if (!trimmed) return !required;
-  if (trimmed.length > 1000) return false;
-  if (/^https:\/\/[^\s]+$/i.test(trimmed) || /^http:\/\/[^\s]+$/i.test(trimmed)) {
+  if (trimmed.length > 2000) return false;
+  if (/^https?:\/\/[^\s]+$/i.test(trimmed)) {
     return true;
   }
-  if (/^\/[a-zA-Z0-9_\-][a-zA-Z0-9_\-./%]*$/.test(trimmed) && !trimmed.includes('..')) {
+  if (/^\/[a-zA-Z0-9_\-][^\s]*$/.test(trimmed) && !trimmed.includes('..')) {
     return true;
   }
   return false;
