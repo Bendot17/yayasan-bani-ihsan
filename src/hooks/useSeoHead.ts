@@ -64,6 +64,17 @@ export function useSeoHead(
     }
     canonical.href = canonicalUrl;
 
+    const logoAbs = config.logoUrl?.trim() ? toAbsoluteUrl(config.logoUrl.trim(), origin) : '';
+    if (logoAbs) {
+      let iconLink = document.head.querySelector<HTMLLinkElement>('link[rel="icon"]');
+      if (!iconLink) {
+        iconLink = document.createElement('link');
+        iconLink.rel = 'icon';
+        document.head.appendChild(iconLink);
+      }
+      iconLink.href = logoAbs;
+    }
+
     // Update Schema.org JSON-LD graph
     const publishedApps = apps.filter((a) => a.isPublished).slice(0, 6);
     const publishedNews = activities.filter((a) => a.isPublished).slice(0, 5);
@@ -79,6 +90,7 @@ export function useSeoHead(
           email: config.email,
           telephone: config.phone,
           image: ogImage,
+          ...(logoAbs ? { logo: logoAbs } : {}),
           address: {
             '@type': 'PostalAddress',
             streetAddress: config.address,
