@@ -19,6 +19,7 @@ export interface AdminUser {
 
 export interface SiteConfig {
   name: string;
+  logoUrl?: string;
   tagline: string;
   heroTitle: string;
   heroSubtitle: string;
