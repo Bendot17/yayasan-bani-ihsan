@@ -7,7 +7,7 @@ import type {
 } from '../types/portal';
 
 export const CAMPUS_IMAGES = {
-  heroCampus: '/src/assets/images/hero_campus_banihsan_1796639619753.jpg',
+  heroCampus: '/seo/hero-campus.jpg',
   computerExam: '/src/assets/images/activity_computer_exam_1796639621205.jpg',
   teacherMentoring: '/src/assets/images/activity_teacher_mentoring_1796639623113.jpg',
   quranTahfidz: '/src/assets/images/activity_quran_tahfidz_1796639624048.jpg',
