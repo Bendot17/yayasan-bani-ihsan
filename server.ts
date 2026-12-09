@@ -131,15 +131,11 @@ async function verifyAdminToken(idToken: string): Promise<{ uid: string; email: 
 }
 
 function injectSeoUrls(html: string, baseUrl: string): string {
-  const heroAbsolute = `${baseUrl}/src/assets/images/hero_campus_banihsan_1796639619753.jpg`;
   return html
+    .replaceAll('https://yayasan-bani-ihsan.vercel.app', escapeXml(baseUrl))
     .replace(
       '<!-- CANONICAL_URL -->',
       `<link rel="canonical" href="${escapeXml(baseUrl)}/" />\n    <meta property="og:url" content="${escapeXml(baseUrl)}/" />`
-    )
-    .replaceAll(
-      'content="/src/assets/images/hero_campus_banihsan_1796639619753.jpg"',
-      `content="${escapeXml(heroAbsolute)}"`
     );
 }
 

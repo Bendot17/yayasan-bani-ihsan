@@ -37,8 +37,8 @@ service cloud.firestore {
         && val.size() <= maxLen
         && (
           val == ''
-          || val.matches('^https?://[^\\s]+$')
-          || (val.matches('^/[a-zA-Z0-9_\\-][a-zA-Z0-9_\\-./%]*$') && !val.matches('.*\\.\\..*'))
+          || val.lower().matches('^https?://[^\\s]+$')
+          || (val.matches('^/[a-zA-Z0-9_\\-][^\\s]*$') && !val.matches('.*\\.\\..*'))
         );
     }
 
@@ -47,8 +47,8 @@ service cloud.firestore {
         && val.size() >= 1
         && val.size() <= maxLen
         && (
-          val.matches('^https?://[^\\s]+$')
-          || (val.matches('^/[a-zA-Z0-9_\\-][a-zA-Z0-9_\\-./%]*$') && !val.matches('.*\\.\\..*'))
+          val.lower().matches('^https?://[^\\s]+$')
+          || (val.matches('^/[a-zA-Z0-9_\\-][^\\s]*$') && !val.matches('.*\\.\\..*'))
         );
     }
 
@@ -72,7 +72,9 @@ service cloud.firestore {
     }
 
     function isBootstrapAdmin() {
-      return isVerified() && request.auth.token.email.lower() == 'sh270078@gmail.com';
+      return isVerified()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'sh270078@gmail.com';
     }
 
     function isAdmin() {
@@ -111,7 +113,7 @@ service cloud.firestore {
           'createdAt', 'updatedAt', 'updatedBy'
         ])
         && data.keys().hasOnly([
-          'name', 'tagline', 'heroTitle', 'heroSubtitle', 'heroImageUrl',
+          'name', 'logoUrl', 'tagline', 'heroTitle', 'heroSubtitle', 'heroImageUrl',
           'aboutTitle', 'aboutBody', 'aboutImageUrl',
           'chairmanName', 'chairmanTitle', 'chairmanQuote',
           'vision', 'mission',
@@ -123,13 +125,14 @@ service cloud.firestore {
           'createdAt', 'updatedAt', 'updatedBy'
         ])
         && isNonEmptyString(data.name, 1, 120)
+        && (!('logoUrl' in data) || isSafeUrl(data.logoUrl, 2000))
         && isBoundedString(data.tagline, 200)
         && isNonEmptyString(data.heroTitle, 1, 160)
         && isBoundedString(data.heroSubtitle, 450)
-        && isRequiredSafeUrl(data.heroImageUrl, 1000)
+        && isRequiredSafeUrl(data.heroImageUrl, 2000)
         && isBoundedString(data.aboutTitle, 160)
         && isBoundedString(data.aboutBody, 2500)
-        && isRequiredSafeUrl(data.aboutImageUrl, 1000)
+        && isRequiredSafeUrl(data.aboutImageUrl, 2000)
         && isBoundedString(data.chairmanName, 120)
         && isBoundedString(data.chairmanTitle, 120)
         && isBoundedString(data.chairmanQuote, 600)
@@ -144,14 +147,14 @@ service cloud.firestore {
         && data.ppdbStatus in ['Dibuka', 'Segera Dibuka', 'Ditutup']
         && isBoundedString(data.ppdbTitle, 160)
         && isBoundedString(data.ppdbDescription, 800)
-        && isSafeUrl(data.ppdbLink, 1000)
-        && isSafeUrl(data.ppdbBrochureUrl, 1000)
+        && isSafeUrl(data.ppdbLink, 2000)
+        && isSafeUrl(data.ppdbBrochureUrl, 2000)
         && isBoundedString(data.ppdbSchedule, 800)
         && isBoundedString(data.ppdbRequirements, 1200)
         && isNonEmptyString(data.seoTitle, 1, 120)
         && isBoundedString(data.seoDescription, 300)
         && isBoundedString(data.seoKeywords, 500)
-        && isSafeUrl(data.seoOgImageUrl, 1000)
+        && isSafeUrl(data.seoOgImageUrl, 2000)
         && isBoundedString(data.statsStudents, 30)
         && isBoundedString(data.statsTeachers, 30)
         && isBoundedString(data.statsUnits, 30)
@@ -184,8 +187,8 @@ service cloud.firestore {
         && isNonEmptyString(data.platform, 1, 60)
         && isBoundedString(data.fileSize, 40)
         && isNonEmptyString(data.fileName, 1, 180)
-        && isSafeUrl(data.downloadUrl, 1000)
-        && isSafeUrl(data.thumbnailUrl, 1000)
+        && isSafeUrl(data.downloadUrl, 2000)
+        && isSafeUrl(data.thumbnailUrl, 2000)
         && isBoundedString(data.summary, 450)
         && isBoundedString(data.changelog, 1500)
         && isBoundedString(data.requirements, 400)
@@ -214,7 +217,7 @@ service cloud.firestore {
         && data.category in ['Akademik', 'Keagamaan', 'Prestasi', 'Pengumuman', 'Ekstrakurikuler']
         && isBoundedString(data.summary, 450)
         && isNonEmptyString(data.content, 1, 5000)
-        && isRequiredSafeUrl(data.imageUrl, 1000)
+        && isRequiredSafeUrl(data.imageUrl, 2000)
         && isNonEmptyString(data.eventDate, 4, 40)
         && isBoundedString(data.location, 140)
         && isBoundedString(data.authorName, 100)
@@ -240,7 +243,7 @@ service cloud.firestore {
         && isNonEmptyString(data.title, 1, 140)
         && isBoundedString(data.caption, 400)
         && data.category in ['Akademik', 'Keagamaan', 'Prestasi', 'Fasilitas', 'Kegiatan']
-        && isRequiredSafeUrl(data.imageUrl, 1000)
+        && isRequiredSafeUrl(data.imageUrl, 2000)
         && isNonEmptyString(data.takenDate, 4, 40)
         && isBoundedString(data.photographer, 100)
         && data.isPublished is bool
@@ -307,7 +310,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'tagline', 'heroTitle', 'heroSubtitle', 'heroImageUrl',
+          'name', 'logoUrl', 'tagline', 'heroTitle', 'heroSubtitle', 'heroImageUrl',
           'aboutTitle', 'aboutBody', 'aboutImageUrl',
           'chairmanName', 'chairmanTitle', 'chairmanQuote',
           'vision', 'mission',

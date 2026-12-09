@@ -1,0 +1,31 @@
+PANDUAN PEMBARUAN SEO – YAYASAN BANI IHSAN
+
+Domain kanonis:
+https://yayasan-bani-ihsan.vercel.app/
+
+Perubahan:
+1. Sitemap dan robots.txt diarahkan ke domain Vercel permanen.
+2. Sitemap hanya memuat URL halaman utama. Navigasi #beranda, #aplikasi, #kegiatan, #galeri, #ppdb, dan #profil adalah bagian dalam satu halaman (hash), bukan halaman URL terpisah.
+3. Judul dan deskripsi SEO diperjelas untuk MI, MTs, SMK, pesantren, dan PPDB.
+4. Gambar pratinjau sosial dipindahkan ke public/seo/hero-campus.jpg agar memiliki URL publik yang stabil.
+5. Data kontak/alamat contoh tidak lagi dikeluarkan dalam JSON-LD dinamis.
+
+CARA DEPLOY:
+- Unggah isi ZIP ini ke proyek Git/Vercel yang sama, atau ganti file proyek dengan isi ZIP ini.
+- Pastikan Build Command: npm run build
+- Output Directory: dist
+- Setelah deploy, uji:
+  https://yayasan-bani-ihsan.vercel.app/
+  https://yayasan-bani-ihsan.vercel.app/robots.txt
+  https://yayasan-bani-ihsan.vercel.app/sitemap.xml
+  https://yayasan-bani-ihsan.vercel.app/seo/hero-campus.jpg
+
+GOOGLE SEARCH CONSOLE:
+- Properti harus untuk https://yayasan-bani-ihsan.vercel.app/
+- Kirim sitemap.xml (jika sudah pernah dikirim dan status berhasil, tidak perlu mengirim berulang kali).
+- Inspeksi URL halaman utama dan gunakan Uji URL Aktif.
+- Jika lolos, klik Minta Pengindeksan satu kali.
+- Periksa laporan Pengindeksan Halaman untuk alasan URL lain tidak diindeks.
+
+CATATAN:
+Aplikasi ini saat ini menggunakan satu halaman React dengan navigasi bagian melalui #hash. Karena itu, satu URL di sitemap adalah benar. Agar halaman MI, MTs, SMK, PPDB, dan berita dapat terindeks sebagai hasil pencarian masing-masing, perlu dibuat URL halaman tersendiri (misalnya /mi/, /mts/, /smk/, /ppdb/) dengan konten unik yang dapat diakses langsung. Jangan menambahkan URL palsu ke sitemap.
