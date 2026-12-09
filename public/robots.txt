@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /api/
 
 Sitemap: https://yayasan-bani-ihsan.vercel.app/sitemap.xml
