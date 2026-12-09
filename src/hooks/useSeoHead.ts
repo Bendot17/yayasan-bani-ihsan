@@ -87,15 +87,8 @@ export function useSeoHead(
           name: config.name,
           url: origin,
           description: config.aboutBody.slice(0, 260),
-          email: config.email,
-          telephone: config.phone,
           image: ogImage,
           ...(logoAbs ? { logo: logoAbs } : {}),
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: config.address,
-            addressCountry: 'ID',
-          },
         },
         {
           '@type': 'WebSite',
